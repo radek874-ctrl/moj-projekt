@@ -221,6 +221,24 @@ label.f>span{display:block;font-size:12.5px;font-weight:600;color:var(--muted);m
 
 .note{font-size:12.5px;color:var(--muted);line-height:1.5}
 hr.sep{border:none;border-top:1px solid var(--line);margin:16px 0}
+.exthumb{width:50px;height:42px;flex:none;background:var(--surface-2);border-radius:10px;display:grid;place-items:center;overflow:hidden;color:var(--ink)}
+.exthumb svg{width:100%;height:100%;display:block}
+.guidehint{font-size:11px;font-weight:700;letter-spacing:.3px;color:var(--accent);white-space:nowrap;align-self:flex-start}
+.ex>.eh{cursor:pointer;gap:12px}
+.exs{display:flex;flex-direction:column}
+.exchip{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);margin-top:8px}
+.exchip:active{transform:scale(.99)}
+.exchip .mini{width:46px;height:36px;flex:none;background:var(--surface);border-radius:8px;display:grid;place-items:center;overflow:hidden;color:var(--ink)}
+.exchip .mini svg{width:100%;height:100%;display:block}
+.exchip .nm{flex:1;min-width:0;font-weight:600;font-size:13.5px;line-height:1.3}
+.exchip .nm small{display:block;color:var(--faint);font-weight:500;font-size:11.5px}
+.exchip .go{color:var(--accent);font-weight:700;font-size:11.5px;white-space:nowrap}
+.exguide-fig{width:100%;height:188px;background:radial-gradient(circle at 50% 44%,var(--surface-2),var(--surface));border:1px solid var(--line);border-radius:16px;display:grid;place-items:center;margin:6px 0 2px;color:var(--ink)}
+.exguide-fig svg{width:74%;height:84%}
+.cuelist{list-style:none;padding:0;margin:8px 0 0}
+.cuelist li{display:flex;gap:11px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.45}
+.cuelist li:first-child{border-top:none}
+.cuelist li .d{width:22px;height:22px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);display:grid;place-items:center;font-size:12px;font-weight:700;font-family:"Oswald"}
 .flash{animation:flash 1s ease}
 @keyframes flash{0%{background:color-mix(in srgb,var(--accent) 30%,var(--surface))}100%{background:var(--surface)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
@@ -310,6 +328,84 @@ const PLANS=[
 ];
 const MASTER=['Przysiad ze sztangą','Wyciskanie sztangi na ławce płaskiej','Martwy ciąg','Martwy ciąg rumuński','Wiosłowanie sztangą','Wyciskanie żołnierskie','Podciąganie na drążku','Wyciskanie hantli na ławce skośnej','Rozpiętki na bramie','Francuskie wyciskanie','Prostowanie ramion na wyciągu','Ściąganie drążka wyciągu górnego','Uginanie ramion ze sztangą','Uginanie hantli młotkowe','Wykroki z hantlami','Prostowanie nóg na maszynie','Uginanie nóg leżąc','Wspięcia na palce','Spięcia brzucha','Wznosy bokiem','Wznosy w opadzie','Szrugsy','Pompki na poręczach','Pompki','Hip thrust','Wyciskanie nogami (suwnica)','Plank','Face pull'];
 const planById=id=>PLANS.concat(state.plans||[]).find(p=>p.id===id);
+
+/* ============================ exercise guides (how-to) ============================ */
+const _seg=(a,b,w=3.8)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+function _person(j){let s='';
+  if(j.hip&&j.kn2)s+=_seg(j.hip,j.kn2,3.2); if(j.kn2&&j.ft2)s+=_seg(j.kn2,j.ft2,3.2);
+  if(j.sh&&j.el2)s+=_seg(j.sh,j.el2,3.2); if(j.el2&&j.ha2)s+=_seg(j.el2,j.ha2,3.2);
+  if(j.sh&&j.hip)s+=_seg(j.sh,j.hip,4.2);
+  if(j.sh&&j.el)s+=_seg(j.sh,j.el); if(j.el&&j.ha)s+=_seg(j.el,j.ha);
+  if(j.hip&&j.kn)s+=_seg(j.hip,j.kn,4); if(j.kn&&j.ft)s+=_seg(j.kn,j.ft);
+  if(j.head&&j.sh)s+=_seg(j.head,j.sh,4);
+  if(j.head)s+=`<circle cx="${j.head[0]}" cy="${j.head[1]}" r="5.6" fill="currentColor"/>`;
+  return s;}
+const _bar=(cx,cy,deg=0,len=62)=>`<g transform="translate(${cx} ${cy}) rotate(${deg})"><line x1="${-len/2}" y1="0" x2="${len/2}" y2="0" stroke="var(--accent)" stroke-width="3.4" stroke-linecap="round"/><rect x="${-len/2-1}" y="-8" width="5.5" height="16" rx="2" fill="var(--accent)"/><rect x="${len/2-4.5}" y="-8" width="5.5" height="16" rx="2" fill="var(--accent)"/></g>`;
+const _db=(cx,cy,deg=0)=>`<g transform="translate(${cx} ${cy}) rotate(${deg})"><line x1="-7" y1="0" x2="7" y2="0" stroke="var(--accent)" stroke-width="3"/><rect x="-10.5" y="-5" width="5" height="10" rx="1.8" fill="var(--accent)"/><rect x="5.5" y="-5" width="5" height="10" rx="1.8" fill="var(--accent)"/></g>`;
+const _floor=(y=89)=>`<line x1="10" y1="${y}" x2="110" y2="${y}" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/>`;
+const _bench=(x,y,w,h=5)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="var(--surface-3)" stroke="var(--line)" stroke-width="1.5"/>`;
+const _up=(x)=>`<path d="M${x} 33 l0 -8 M${x-2.5} 28 l2.5 -3 2.5 3" stroke="var(--accent)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const EXFIG={
+ squat:()=>_floor()+_bar(55,33,0,56)+_person({head:[57,24],sh:[55,34],el:[49,41],ha:[52,31],hip:[53,58],kn:[69,60],ft:[65,89],kn2:[58,61],ft2:[57,89]}),
+ bench:()=>_bench(32,63,56)+_floor()+_bar(74,39,0,46)+_person({head:[83,60],sh:[74,60],el:[74,49],ha:[74,41],hip:[48,60],kn:[44,74],ft:[40,89]}),
+ hinge:()=>_floor()+_bar(60,72,0,58)+_person({head:[73,41],sh:[64,46],el:[62,59],ha:[61,71],hip:[44,53],kn:[41,71],ft:[38,89],kn2:[48,71],ft2:[51,89]}),
+ row:()=>_floor()+_bar(58,55,0,50)+_person({head:[74,41],sh:[64,47],el:[60,56],ha:[58,54],hip:[44,55],kn:[41,73],ft:[38,89],kn2:[48,73],ft2:[51,89]}),
+ press:()=>_floor()+_bar(55,23,0,54)+_person({head:[56,38],sh:[54,45],el:[54,33],ha:[54,25],hip:[54,66],kn:[52,78],ft:[52,89],kn2:[57,78],ft2:[57,89]}),
+ pull:()=>`<line x1="34" y1="18" x2="86" y2="18" stroke="var(--accent)" stroke-width="3.6" stroke-linecap="round"/>`+_person({head:[60,39],sh:[60,45],el:[56,30],ha:[54,20],hip:[60,67],kn:[57,79],ft:[55,90],el2:[64,30],ha2:[66,20],kn2:[63,79],ft2:[65,90]}),
+ fly:()=>_floor()+_person({head:[60,28],sh:[60,38],el:[49,43],ha:[42,48],hip:[60,65],kn:[57,79],ft:[55,89],el2:[71,43],ha2:[78,48],kn2:[63,79],ft2:[65,89]})+_db(42,48,28)+_db(78,48,-28),
+ curl:()=>_floor()+_bar(58,42,0,38)+_person({head:[55,28],sh:[54,37],el:[53,55],ha:[58,43],hip:[54,63],kn:[53,78],ft:[53,89],kn2:[57,78],ft2:[57,89]}),
+ triceps:()=>_floor()+_person({head:[56,34],sh:[54,43],el:[55,30],ha:[48,36],hip:[54,65],kn:[53,79],ft:[53,89],kn2:[57,79],ft2:[57,89]})+_db(47,36,65),
+ lunge:()=>_floor()+_person({head:[55,27],sh:[54,37],el:[61,48],ha:[63,59],hip:[54,57],kn:[70,71],ft:[73,89],kn2:[40,73],ft2:[34,89],el2:[47,48],ha2:[45,59]})+_db(63,59)+_db(45,59),
+ machine:()=>_floor()+_bench(40,63,32,5)+`<rect x="39" y="41" width="5" height="24" rx="2" fill="var(--surface-3)" stroke="var(--line)" stroke-width="1.5"/>`+_person({head:[48,36],sh:[47,47],el:[51,55],ha:[55,61],hip:[50,63],kn:[70,63],ft:[80,50]})+`<rect x="77" y="47" width="6" height="13" rx="2" fill="var(--accent)"/>`,
+ calf:()=>_floor()+`<rect x="48" y="85" width="22" height="4" rx="2" fill="var(--surface-3)" stroke="var(--line)" stroke-width="1.5"/>`+_person({head:[58,26],sh:[56,35],el:[64,46],ha:[66,57],hip:[56,56],kn:[56,72],ft:[63,85]})+_db(66,57)+_up(50),
+ lateral:()=>_floor()+_person({head:[60,27],sh:[60,36],el:[48,36],ha:[36,36],hip:[60,63],kn:[57,78],ft:[55,89],kn2:[63,78],ft2:[65,89],el2:[72,36],ha2:[84,36]})+_db(36,36)+_db(84,36),
+ shrug:()=>_floor()+_person({head:[60,30],sh:[60,40],el:[53,52],ha:[51,64],hip:[60,63],kn:[57,79],ft:[55,89],kn2:[63,79],ft2:[65,89],el2:[67,52],ha2:[69,64]})+_db(51,64)+_db(69,64)+_up(50)+_up(70),
+ core:()=>_floor()+_person({head:[40,66],sh:[47,72],el:[52,66],ha:[58,63],hip:[64,82],kn:[75,68],ft:[85,80]}),
+ dips:()=>`<line x1="44" y1="40" x2="44" y2="66" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/><line x1="76" y1="40" x2="76" y2="66" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>`+_floor()+_person({head:[60,30],sh:[58,40],el:[46,48],ha:[45,42],hip:[60,58],kn:[66,70],ft:[70,79],el2:[72,48],ha2:[73,42],kn2:[62,72],ft2:[66,80]}),
+ generic:()=>_floor()+_person({head:[60,28],sh:[60,38],el:[54,50],ha:[52,61],hip:[60,63],kn:[57,79],ft:[55,89],el2:[66,50],ha2:[68,61],kn2:[63,79],ft2:[65,89]}),
+};
+const EXINFO={
+ 'Przysiad ze sztangą':{fig:'squat',m:'Czworogłowe, pośladki, core',c:['Sztanga na górnej części pleców, stopy na szerokość barków, palce lekko na zewnątrz.','Schodź biodrami w dół i w tył, kolana prowadź w linii palców.','Zejdź co najmniej do równoległości ud, wstań napinając pośladki.'],t:'Trzymaj klatkę wysoko i plecy proste — nie zaokrąglaj dolnego odcinka.'},
+ 'Wyciskanie sztangi na ławce płaskiej':{fig:'bench',m:'Klatka, triceps, barki',c:['Łopatki ściągnięte, lekki łuk w plecach, stopy na podłodze.','Opuść sztangę do klatki na wysokości sutków, łokcie pod kątem ~45°.','Wyciśnij dynamicznie do pełnego wyprostu, nie odbijaj od klatki.'],t:'Ściągnięte łopatki chronią barki i dają więcej siły.'},
+ 'Wyciskanie hantli na ławce skośnej':{fig:'bench',m:'Górna klatka, barki',c:['Ławka pod kątem 30–45°, hantle na wysokości klatki.','Wyciskaj hantle w górę i lekko do środka.','Opuszczaj kontrolowanie do rozciągnięcia górnej klatki.'],t:'Zbyt duży kąt przenosi pracę na barki — 30–45° to optimum.'},
+ 'Martwy ciąg':{fig:'hinge',m:'Plecy, pośladki, nogi',c:['Sztanga nad środkiem stopy, chwyt tuż za kolanami.','Plecy proste, klatka wypchnięta, napnij brzuch.','Prostuj biodra i kolana razem, prowadź sztangę blisko nóg.'],t:'Ruch startuje z nóg i bioder, nie z pleców — plecy tylko trzymają pozycję.'},
+ 'Martwy ciąg rumuński':{fig:'hinge',m:'Dwugłowe uda, pośladki',c:['Nogi prawie proste, kolana lekko ugięte.','Wypychaj biodra w tył, sztanga sunie po udach.','Zejdź do rozciągnięcia tyłu ud, wróć napinając pośladki.'],t:'Czujesz rozciąganie tyłu ud — to znak dobrej techniki.'},
+ 'Wiosłowanie sztangą':{fig:'row',m:'Najszerszy grzbietu, biceps',c:['Pochyl tułów do ~45°, plecy proste, sztanga pod barkami.','Przyciągnij sztangę do dolnej części brzucha, łokcie przy ciele.','Ściśnij łopatki na górze, opuść kontrolowanie.'],t:'Nie bujaj tułowiem — niech pracują plecy, nie rozpęd.'},
+ 'Wznosy w opadzie':{fig:'row',m:'Tylny akton barków',c:['Pochyl tułów, hantle pod klatką, łokcie lekko ugięte.','Unoś ramiona bokiem do linii barków.','Opuść powoli, czuj tył barków.'],t:'Mały ciężar, czysta technika — to ćwiczenie izolowane.'},
+ 'Face pull':{fig:'row',m:'Tył barków, górne plecy',c:['Linka na wysokości twarzy, chwyt neutralny.','Ciągnij do twarzy, rozprowadzając dłonie na boki.','Ściśnij łopatki, wróć kontrolowanie.'],t:'Świetne na zdrowe barki i postawę — rób na końcu treningu.'},
+ 'Wyciskanie żołnierskie':{fig:'press',m:'Barki, triceps',c:['Sztanga na przednich barkach, chwyt na szerokość barków.','Napnij brzuch i pośladki, wyciśnij sztangę nad głowę.','Zablokuj łokcie na górze, głowa lekko do przodu.'],t:'Nie odchylaj się do tyłu — stabilny tułów chroni kręgosłup.'},
+ 'Podciąganie na drążku':{fig:'pull',m:'Plecy, biceps',c:['Chwyt nachwytem, nieco szerzej niż barki.','Ściągnij łopatki i podciągnij brodę nad drążek.','Opuść się kontrolowanie do pełnego wyprostu ramion.'],t:'Za słaby? Użyj gumy oporowej lub maszyny (grawitron).'},
+ 'Ściąganie drążka wyciągu górnego':{fig:'pull',m:'Najszerszy grzbietu',c:['Chwyt szeroki, tułów lekko odchylony.','Ściągaj drążek do górnej części klatki.','Prowadź łokcie w dół, ściśnij łopatki.'],t:'Nie ciągnij za głowę — do klatki jest bezpieczniej i mocniej.'},
+ 'Rozpiętki na bramie':{fig:'fly',m:'Klatka',c:['Lekko pochylony tułów, łokcie minimalnie ugięte.','Sprowadź dłonie przed sobą szerokim łukiem.','Czuj rozciąganie klatki w pozycji otwartej.'],t:'To izolacja — kąt w łokciu stały, pracuje tylko bark.'},
+ 'Uginanie ramion ze sztangą':{fig:'curl',m:'Biceps',c:['Łokcie przy tułowiu, chwyt podchwytem.','Uginaj przedramiona, nie ruszając łokciami.','Opuść powoli do pełnego wyprostu.'],t:'Nie bujaj plecami — jak musisz, ciężar jest za duży.'},
+ 'Uginanie hantli młotkowe':{fig:'curl',m:'Biceps, przedramię',c:['Chwyt neutralny (młotkowy), łokcie przy ciele.','Uginaj hantle bez obracania nadgarstka.','Kontroluj opuszczanie.'],t:'Buduje grubość ramienia i mocne przedramiona.'},
+ 'Francuskie wyciskanie':{fig:'triceps',m:'Triceps',c:['Ramiona pionowo, łokcie blisko głowy.','Opuść ciężar za głowę, zginając tylko łokcie.','Wyprostuj ramiona napinając triceps.'],t:'Łokcie stabilne — ruszają się tylko przedramiona.'},
+ 'Prostowanie ramion na wyciągu':{fig:'triceps',m:'Triceps',c:['Łokcie przy tułowiu, tułów lekko pochylony.','Prostuj ramiona w dół do pełnego wyprostu.','Wróć kontrolowanie, nie unoś łokci.'],t:'Łokcie nie mogą odchodzić od ciała.'},
+ 'Wykroki z hantlami':{fig:'lunge',m:'Nogi, pośladki',c:['Zrób krok w przód, tułów trzymaj prosto.','Opuść się aż tylne kolano prawie dotyka podłogi.','Odepchnij się przednią nogą do pozycji startowej.'],t:'Przednie kolano nie wychodzi przed palce stopy.'},
+ 'Prostowanie nóg na maszynie':{fig:'machine',m:'Czworogłowe ud',c:['Wałek nad kostkami, plecy na oparciu.','Prostuj nogi do pełnego wyprostu.','Opuść powoli, nie rzucaj ciężarem.'],t:'Na górze zatrzymaj na chwilę i napnij uda.'},
+ 'Uginanie nóg leżąc':{fig:'machine',m:'Dwugłowe ud',c:['Wałek nad ścięgnem Achillesa, biodra na pad.','Przyciągaj pięty do pośladków.','Opuść kontrolowanie.'],t:'Nie unoś bioder od ławki — izoluj tył uda.'},
+ 'Wyciskanie nogami (suwnica)':{fig:'machine',m:'Nogi, pośladki',c:['Stopy na szerokość barków, plecy płasko na oparciu.','Opuść platformę aż kolana ~90°.','Wyciśnij, nie blokując kolan na końcu.'],t:'Nie odrywaj bioder — to zaokrągla plecy.'},
+ 'Wspięcia na palce':{fig:'calf',m:'Łydki',c:['Przodostopie na podwyższeniu, pięty w dół.','Wspinaj się maksymalnie wysoko na palce.','Opuść powoli do pełnego rozciągnięcia łydki.'],t:'Pełen zakres i krótka pauza na górze robią robotę.'},
+ 'Spięcia brzucha':{fig:'core',m:'Mięśnie brzucha',c:['Leż na plecach, kolana ugięte.','Unoś barki, zwijając tułów w stronę kolan.','Opuść powoli, brzuch cały czas napięty.'],t:'Nie ciągnij głowy rękami — unoś się klatką.'},
+ 'Plank':{fig:'core',m:'Core, stabilizacja',c:['Oprzyj się na przedramionach i palcach stóp.','Ciało w linii prostej od głowy do pięt.','Napnij brzuch i pośladki, oddychaj spokojnie.'],t:'Nie opuszczaj ani nie unoś bioder — trzymaj linię prostą.'},
+ 'Wznosy bokiem':{fig:'lateral',m:'Boczny akton barków',c:['Hantle przy biodrach, łokcie lekko ugięte.','Unoś ramiona bokiem do linii barków.','Opuść powoli, nie bujaj ciężarem.'],t:'Prowadź łokciami, nie dłońmi — pracują barki, nie kaptury.'},
+ 'Szrugsy':{fig:'shrug',m:'Kaptury (czworoboczne)',c:['Sztanga lub hantle w dłoniach, ramiona wyprostowane.','Unoś barki prosto w stronę uszu.','Ściśnij na górze i opuść kontrolowanie.'],t:'Nie krąż barkami — ruch tylko w górę i w dół.'},
+ 'Pompki na poręczach':{fig:'dips',m:'Klatka, triceps',c:['Chwyt na poręczach, ramiona wyprostowane.','Opuść się aż łokcie ~90°, lekki pochył do przodu.','Wyciśnij w górę do pełnego wyprostu.'],t:'Pochył do przodu = więcej klatki, pion = więcej tricepsa.'},
+ 'Pompki':{fig:'dips',m:'Klatka, triceps, core',c:['Dłonie nieco szerzej niż barki, ciało w linii prostej.','Opuść klatkę do podłogi, łokcie ~45°.','Wyciśnij do wyprostu, brzuch napięty.'],t:'Biodra nie opadają — cały tułów jak deska.'},
+};
+const figOf=name=>(EXINFO[name]&&EXINFO[name].fig)||'generic';
+const exSvg=fig=>`<svg viewBox="0 0 120 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${(EXFIG[fig]||EXFIG.generic)()}</svg>`;
+function openExGuide(name){
+  const info=EXINFO[name]||{fig:'generic',m:'',c:['Wykonuj ruch powoli i pod kontrolą, w pełnym zakresie.','Napnij brzuch i trzymaj plecy stabilnie.','Wydech przy wysiłku, wdech przy opuszczaniu.'],t:''};
+  openSheet(`<div class="grab"></div>
+    <div class="exguide-fig">${exSvg(info.fig)}</div>
+    <h2>${esc(name)}</h2>
+    ${info.m?`<div class="chips" style="margin-top:8px"><span class="pill accent">${esc(info.m)}</span></div>`:''}
+    <div class="eyebrow" style="margin-top:16px">Jak wykonać</div>
+    <ul class="cuelist">${info.c.map((c,i)=>`<li><span class="d">${i+1}</span><span>${esc(c)}</span></li>`).join('')}</ul>
+    ${info.t?`<div class="card pad" style="margin-top:14px;background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-color:color-mix(in srgb,var(--accent) 25%,var(--line))"><b style="font-size:13px;color:var(--accent)">💡 Wskazówka</b><p class="note" style="margin-top:4px">${esc(info.t)}</p></div>`:''}
+    <button class="btn primary wide" data-act="closeModal" style="margin-top:16px">Zamknij</button>`);
+}
 
 /* ============================ state ============================ */
 let state=load();
@@ -580,6 +676,7 @@ function calcSummary(){
 }
 
 /* ============================ TRENING ============================ */
+const openPlans=new Set();
 function renderTrening(){
   let html='';
   // quick start
@@ -602,7 +699,7 @@ function renderTrening(){
   const all=PLANS.concat(state.plans||[]);
   html+=all.map(p=>{
     const custom=(state.plans||[]).some(x=>x.id===p.id);
-    return `<div class="plan" data-plan="${esc(p.id)}">
+    return `<div class="plan ${openPlans.has(p.id)?'open':''}" data-plan="${esc(p.id)}">
       <div class="h" data-act="togglePlan" data-plan="${esc(p.id)}">
         <div style="flex:1"><b class="disp" style="font-size:16px">${esc(p.name)}</b>
           <div class="note" style="margin-top:2px">${esc(p.desc||p.days.length+' dni treningowe')}</div></div>
@@ -611,7 +708,7 @@ function renderTrening(){
       <div class="days">${p.days.map(d=>`<div class="day">
         <div class="dh"><b class="disp" style="font-size:14.5px">${esc(d.name)}</b>
           <button class="btn primary sm" data-act="startDay" data-plan="${esc(p.id)}" data-day="${esc(d.id)}">Zacznij</button></div>
-        <div class="exs">${d.ex.map(e=>esc(e[0])+' <span style="color:var(--faint)">'+e[1]+'×'+esc(e[2])+'</span>').join(' · ')}</div></div>`).join('')}
+        <div class="exs">${d.ex.map(e=>`<button class="exchip" data-act="exGuide" data-name="${esc(e[0])}"><span class="mini">${exSvg(figOf(e[0]))}</span><span class="nm">${esc(e[0])}<small>${e[1]} serie × ${esc(e[2])} powt.</small></span><span class="go">jak ▸</span></button>`).join('')}</div></div>`).join('')}
         ${custom?`<div class="day"><button class="btn ghost sm" data-act="delPlan" data-plan="${esc(p.id)}">Usuń plan</button></div>`:''}
       </div></div>`;
   }).join('');
@@ -650,8 +747,11 @@ function renderActive(){
 
   a.exercises.forEach((ex,ei)=>{
     const best=state.bests[ex.name];
-    html+=`<div class="ex" data-ex="${ei}"><div class="eh"><div><b>${esc(ex.name)}</b>
-      <div class="tgt">cel ${esc(ex.target)}${best?' · rekord '+nf(best.weight,best.weight%1?1:0)+' kg × '+best.reps:''}</div></div></div>
+    html+=`<div class="ex" data-ex="${ei}"><div class="eh" data-act="exGuide" data-name="${esc(ex.name)}" role="button">
+      <span class="exthumb">${exSvg(figOf(ex.name))}</span>
+      <div style="flex:1;min-width:0"><b>${esc(ex.name)}</b>
+      <div class="tgt">cel ${esc(ex.target)}${best?' · rekord '+nf(best.weight,best.weight%1?1:0)+' kg × '+best.reps:''}</div></div>
+      <span class="guidehint">jak ▸</span></div>
       <div class="lbls"><span>#</span><span>kg</span><span>powt.</span><span>✓</span></div>`;
     ex.sets.forEach((s,si)=>{
       const isPr=s.done&&s.weight&&s.reps&&(!best||e1rm(num(s.weight),num(s.reps))>best.e1rm+0.01)&&bestInActive(ex.name,ei,si);
@@ -823,9 +923,10 @@ document.addEventListener('click',e=>{
     case 'delWeight': state.weights=state.weights.filter(w=>w.date!==t.dataset.date); save(); render(); break;
     case 'addMeasure': openMeasure(); break;
     case 'calc': openCalc(); break;
+    case 'exGuide': openExGuide(t.dataset.name); break;
     case 'quick': startWorkout('Szybki trening',[],null,null); break;
     case 'goPlans': go('trening'); setTimeout(()=>{const s=$('#plansSec');s&&s.scrollIntoView({behavior:'smooth'});},60); break;
-    case 'togglePlan': { const pl=t.closest('.plan'); pl&&pl.classList.toggle('open'); break; }
+    case 'togglePlan': { const pl=t.closest('.plan'); if(pl){pl.classList.toggle('open');const id=pl.dataset.plan;openPlans.has(id)?openPlans.delete(id):openPlans.add(id);} break; }
     case 'startDay': { const p=planById(t.dataset.plan); const d=p&&p.days.find(x=>x.id===t.dataset.day); if(d)startWorkout(p.name+' · '+d.name,d.ex,p.id,d.id); break; }
     case 'newPlan': openPlanBuilder(); break;
     case 'delPlan': if(confirm('Usunąć ten plan?')){state.plans=(state.plans||[]).filter(p=>p.id!==t.dataset.plan);save();render();} break;
