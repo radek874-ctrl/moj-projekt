@@ -3,6 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+// Gdy Chrome ma włączoną „Wersję na komputer”, telefon dostaje układ szeroki na 980 px i wszystko jest malutkie.
+// Wykrywamy to i powiększamy apkę do szerokości ekranu telefonu.
+(function(){
+  var d=document.documentElement, t;
+  function fit(){
+    d.style.zoom='';
+    var sw=screen.width, w=d.clientWidth;
+    if(sw && sw<700 && w>sw*1.3) d.style.zoom=String(w/sw);
+  }
+  fit();
+  addEventListener('resize',function(){ clearTimeout(t); t=setTimeout(fit,150); });
+})();
+</script>
 <title>Żelazna Forma</title>
 <meta name="claude:search" content="Żelazna Forma to prywatna aplikacja do redukcji i treningu siłowego. Śledzi wagę ciała z wygładzoną linią trendu, cel i tempo chudnięcia, obwód talii i pomiary, a także treningi na siłowni: gotowe plany, serie, powtórzenia, ciężary, rekordy i czas przerw. Wszystkie dane zostają prywatnie na urządzeniu. Przypomina Hevy albo Strong, ale z naciskiem na cutting i trend wagi.">
 <link rel="stylesheet" href="fonts/fonts.css">
