@@ -5,17 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Żelazna Forma</title>
 <meta name="claude:search" content="Żelazna Forma to prywatna aplikacja do redukcji i treningu siłowego. Śledzi wagę ciała z wygładzoną linią trendu, cel i tempo chudnięcia, obwód talii i pomiary, a także treningi na siłowni: gotowe plany, serie, powtórzenia, ciężary, rekordy i czas przerw. Wszystkie dane zostają prywatnie na urządzeniu. Przypomina Hevy albo Strong, ale z naciskiem na cutting i trend wagi.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f3f0ea" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15171b" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Żelazna Forma">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{
   /* Layout: phone-first app shell — sticky header, scrollable main, fixed bottom tab bar; ember accent on steel neutrals */
@@ -272,6 +270,11 @@ const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const num = s => { if(s==null) return NaN; const v=parseFloat(String(s).replace(',','.')); return v; };
 const KEY='zelazna_forma_v1';
+const store={
+  get(){try{return localStorage.getItem(KEY);}catch(e){return null;}},
+  set(v){try{localStorage.setItem(KEY,v);}catch(e){}},
+  del(){try{localStorage.removeItem(KEY);}catch(e){}}
+};
 
 /* ---- date helpers ---- */
 const DAY=86400000;
@@ -418,15 +421,19 @@ function openExGuide(name){
 /* ============================ state ============================ */
 let state=load();
 function load(){
-  try{const r=JSON.parse(localStorage.getItem(KEY)); if(r&&r.v===1) return r;}catch(e){}
+  try{const r=JSON.parse(store.get()); if(r&&r.v===1) return r;}catch(e){}
   return {v:1,onboarded:false,profile:{name:'',emoji:'🔥',color:'#dc5529',heightCm:null,sex:null,age:null,activity:1.55,createdAt:todayISO()},
     goal:{startWeight:null,goalWeight:null,startDate:todayISO()},
     weights:[],measures:[],workouts:[],active:null,bests:{},plans:[],
     settings:{weeklyGoal:3,restDefault:90}};
 }
 let saveT=null;
-function save(){ try{ clearTimeout(saveT); saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}},120);}catch(e){} }
-function saveNow(){ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){} }
+function save(){ clearTimeout(saveT); saveT=setTimeout(saveNow,120); }
+function saveNow(){ clearTimeout(saveT); saveT=null; store.set(JSON.stringify(state)); }
+// gdy apka idzie w tło, zapisz tylko niezapisane zmiany (nie nadpisuj danych z innego okna)
+const flush=()=>{ if(saveT) saveNow(); };
+addEventListener('pagehide',flush);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flush(); });
 
 /* ============================ derived (reduction) ============================ */
 const sortedWeights=()=>[...state.weights].sort((a,b)=>a.date<b.date?-1:1);
@@ -907,7 +914,7 @@ function volumeBars(){
 const rest={t:0,total:0,id:null,
   start(sec){this.t=sec;this.total=sec;clearInterval(this.id);
     this.id=setInterval(()=>{this.t--;if(this.t<=0){this.cancel();vibrate([120,60,120]);}renderRest();},1000);
-    try{navigator.vibrate&&navigator.vibrate(30);}catch(e){}renderRest();},
+    vibrate(30);renderRest();},
   add(s){if(this.id){this.t+=s;this.total+=s;renderRest();}},
   cancel(){clearInterval(this.id);this.id=null;this.t=0;renderRest();}};
 function vibrate(p){try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
@@ -937,13 +944,13 @@ document.addEventListener('click',e=>{
     case 'togglePlan': { const pl=t.closest('.plan'); if(pl){pl.classList.toggle('open');const id=pl.dataset.plan;openPlans.has(id)?openPlans.delete(id):openPlans.add(id);} break; }
     case 'startDay': { const p=planById(t.dataset.plan); const d=p&&p.days.find(x=>x.id===t.dataset.day); if(d)startWorkout(p.name+' · '+d.name,d.ex,p.id,d.id); break; }
     case 'newPlan': openPlanBuilder(); break;
-    case 'delPlan': if(confirm('Usunąć ten plan?')){state.plans=(state.plans||[]).filter(p=>p.id!==t.dataset.plan);save();render();} break;
+    case 'delPlan': { const pid=t.dataset.plan; askConfirm('Usunąć ten plan?','Twoje zapisane treningi zostaną.','Usuń',()=>{state.plans=(state.plans||[]).filter(p=>p.id!==pid);saveNow();render();}); break; }
     case 'toggleSet': toggleSet(ei,si); break;
     case 'addSet': state.active.exercises[ei].sets.push({weight:'',reps:'',done:false}); save(); renderActive(); break;
     case 'delEx': state.active.exercises.splice(ei,1); save(); renderActive(); break;
     case 'addEx': openExPicker(); break;
     case 'finishWorkout': finishWorkout(); break;
-    case 'cancelWorkout': if(confirm('Przerwać trening? Nie zostanie zapisany.')){state.active=null;rest.cancel();clearInterval(wkTimerId);save();render();} break;
+    case 'cancelWorkout': askConfirm('Przerwać trening?','Ten trening nie zostanie zapisany.','Przerwij',()=>{state.active=null;rest.cancel();clearInterval(wkTimerId);saveNow();render();}); break;
     case 'restAdd': rest.add(30); break;
     case 'restSkip': rest.cancel(); break;
     case 'closeModal': case 'closeSheet': closeModal(); break;
@@ -969,6 +976,14 @@ $('#avatarBtn').addEventListener('click',openSettings);
 function openSheet(inner,center){ modalRoot.innerHTML=`<div class="overlay ${center?'center':''}" data-ov><div class="sheet" role="dialog" aria-modal="true">${inner}</div></div>`;
   modalRoot.querySelector('[data-ov]').addEventListener('click',ev=>{if(ev.target===ev.currentTarget)closeModal();}); }
 function closeModal(){ modalRoot.innerHTML=''; render(); }
+// Okienko potwierdzenia w stylu apki (systemowe confirm() bywa zablokowane, np. w podglądzie).
+function askConfirm(title,sub,okLabel,onOk){
+  openSheet(`<div class="grab"></div><h2>${esc(title)}</h2>${sub?`<p class="note" style="margin-top:6px">${esc(sub)}</p>`:''}
+    <div class="row" style="margin-top:20px"><button class="btn ghost" style="flex:1" id="cfNo">Anuluj</button>
+    <button class="btn" style="flex:1;background:var(--bad);color:#fff" id="cfYes">${esc(okLabel)}</button></div>`,true);
+  $('#cfNo').addEventListener('click',closeModal);
+  $('#cfYes').addEventListener('click',()=>{ modalRoot.innerHTML=''; onOk(); });
+}
 function toast(msg){ const d=document.createElement('div'); d.textContent=msg;
   d.style.cssText='position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;z-index:90;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:90%;text-align:center';
   document.body.appendChild(d); setTimeout(()=>d.remove(),2200); }
@@ -1103,7 +1118,7 @@ function openSettings(){
     state.settings.restDefault=clamp(Math.round(num($('#sRest').value))||90,15,600);
     saveNow(); closeModal();
   });
-  $('#sReset').addEventListener('click',()=>{ if(confirm('Na pewno wyczyścić wszystko? Tego nie da się cofnąć.')){ try{localStorage.removeItem(KEY);}catch(e){} state=load(); closeModal(); } });
+  $('#sReset').addEventListener('click',()=>{ askConfirm('Wyczyścić wszystkie dane?','Waga, pomiary, treningi i rekordy znikną z tego telefonu. Tego nie da się cofnąć.','Wyczyść',()=>{ clearTimeout(saveT); saveT=null; store.del(); state=load(); render(); }); });
 }
 
 /* ============================ onboarding ============================ */
@@ -1148,6 +1163,6 @@ function openOnboard(){
 /* ============================ boot ============================ */
 render();
 </script>
-<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){});});}</script>
+<script>if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body>
 </html>
