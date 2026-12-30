@@ -284,10 +284,12 @@ const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const num = s => { if(s==null) return NaN; const v=parseFloat(String(s).replace(',','.')); return v; };
 const KEY='zelazna_forma_v1';
+// Zapis danych: w aplikacji Android (APK) do pliku przez most „AndroidStore”, w przeglądarce do localStorage.
+const AS=window.AndroidStore||null;
 const store={
-  get(){try{return localStorage.getItem(KEY);}catch(e){return null;}},
-  set(v){try{localStorage.setItem(KEY,v);}catch(e){}},
-  del(){try{localStorage.removeItem(KEY);}catch(e){}}
+  get(){try{return AS?AS.get(KEY):localStorage.getItem(KEY);}catch(e){return null;}},
+  set(v){try{AS?AS.set(KEY,v):localStorage.setItem(KEY,v);}catch(e){}},
+  del(){try{AS?AS.remove(KEY):localStorage.removeItem(KEY);}catch(e){}}
 };
 
 /* ---- date helpers ---- */
@@ -447,6 +449,7 @@ function saveNow(){ clearTimeout(saveT); saveT=null; store.set(JSON.stringify(st
 // gdy apka idzie w tło, zapisz tylko niezapisane zmiany (nie nadpisuj danych z innego okna)
 const flush=()=>{ if(saveT) saveNow(); };
 addEventListener('pagehide',flush);
+window.onAndroidPause=flush;
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flush(); });
 
 /* ============================ derived (reduction) ============================ */
@@ -931,7 +934,10 @@ const rest={t:0,total:0,id:null,
     vibrate(30);renderRest();},
   add(s){if(this.id){this.t+=s;this.total+=s;renderRest();}},
   cancel(){clearInterval(this.id);this.id=null;this.t=0;renderRest();}};
-function vibrate(p){try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
+function vibrate(p){try{
+  if(AS) AS.vibrate(Array.isArray(p)?p.reduce((a,b)=>a+b,0):p);
+  else if(navigator.vibrate) navigator.vibrate(p);
+}catch(e){}}
 function renderRest(){
   if(!rest.id||!state.active){restRoot.innerHTML='';return;}
   const pct=rest.total?clamp(rest.t/rest.total*100,0,100):0;
@@ -990,6 +996,8 @@ $('#avatarBtn').addEventListener('click',openSettings);
 function openSheet(inner,center){ modalRoot.innerHTML=`<div class="overlay ${center?'center':''}" data-ov><div class="sheet" role="dialog" aria-modal="true">${inner}</div></div>`;
   modalRoot.querySelector('[data-ov]').addEventListener('click',ev=>{if(ev.target===ev.currentTarget)closeModal();}); }
 function closeModal(){ modalRoot.innerHTML=''; render(); }
+// Przycisk „wstecz” w APK: najpierw zamyka otwarte okienko, potem wychodzi z apki.
+window.onAndroidBack=()=>{ if(state.onboarded&&modalRoot.innerHTML){ closeModal(); return true; } return false; };
 // Okienko potwierdzenia w stylu apki (systemowe confirm() bywa zablokowane, np. w podglądzie).
 function askConfirm(title,sub,okLabel,onOk){
   openSheet(`<div class="grab"></div><h2>${esc(title)}</h2>${sub?`<p class="note" style="margin-top:6px">${esc(sub)}</p>`:''}
@@ -1177,6 +1185,6 @@ function openOnboard(){
 /* ============================ boot ============================ */
 render();
 </script>
-<script>if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<script>if('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.AndroidStore){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body>
 </html>

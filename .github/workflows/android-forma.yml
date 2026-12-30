@@ -1,0 +1,63 @@
+# Buduje apkę Żelazna Forma na Androida (APK) i publikuje ją w GitHub Releases pod stałym adresem:
+# https://github.com/radek874-ctrl/moj-projekt/releases/download/forma-latest/zelazna-forma.apk
+# W pull requeście tylko buduje (sprawdzenie, że się kompiluje); publikuje dopiero po scaleniu.
+name: Żelazna Forma – Android (APK)
+
+on:
+  push:
+    branches: [ccr-fb1dc182-da1ttq]
+    paths: ["android-forma/**", "app/static/forma/**", ".github/workflows/android-forma.yml"]
+  pull_request:
+    paths: ["android-forma/**", "app/static/forma/**", ".github/workflows/android-forma.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-forma-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Budowa APK
+        working-directory: android-forma
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle --no-daemon assembleRelease
+
+      - name: Przygotowanie pliku
+        run: cp android-forma/app/build/outputs/apk/release/app-release.apk zelazna-forma.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zelazna-forma-apk
+          path: zelazna-forma.apk
+
+      - name: Publikacja w Releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Żelazna Forma na Androida (wersja 1.0.${{ github.run_number }}) – prywatny trener redukcji i siłowni, działa bez internetu. Dane zostają na telefonie.
+
+          Instalacja: pobierz zelazna-forma.apk na telefonie, otwórz plik i zezwól na instalację z tego źródła."
+          if gh release view forma-latest >/dev/null 2>&1; then
+            gh release edit forma-latest --notes "$NOTES"
+          else
+            gh release create forma-latest --title "Żelazna Forma – Android" --notes "$NOTES" --target "${{ github.sha }}"
+          fi
+          gh release upload forma-latest zelazna-forma.apk --clobber
